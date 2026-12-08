@@ -1,0 +1,29 @@
+name: Build Windows exe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cu121
+          pip install -r requirements.txt pyinstaller kernels
+      - name: Build exe
+        run: >
+          pyinstaller --noconfirm --windowed --noupx --name VideoDistorter
+          --collect-all diffusers --collect-all transformers --collect-all torch
+          --collect-all kernels --collect-all imageio_ffmpeg
+          --recursive-copy-metadata diffusers
+          --recursive-copy-metadata transformers
+          --recursive-copy-metadata huggingface_hub
+          app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoDistorter-windows
+          path: dist/VideoDistorter
